@@ -338,20 +338,23 @@ def extract_invoices_from_text(raw_text: str, contract_id: str) -> List[Dict[str
     Extracts invoice ID, dates, amounts, and overdue balances.
     """
     invoices = []
-    pattern = re.compile(
-        r"([A-Z0-9\-]{4,15})\s+(\d{1,2}-[A-Za-z]{3}-\d{2,4})\s+(\d{1,2}-[A-Za-z]{3}-\d{2,4})\s+(\d{1,2}-[A-Za-z]{3}-\d{2,4}|[—\-]+)\s+[■₹Rs\.\s]*([\d,]+)\s+[■₹Rs\.\s]*([\d,]+)",
-        re.IGNORECASE
-    )
-
+    
     def parse_date_str(date_str: str) -> Optional[str]:
-        if not date_str or date_str.strip() in ["—", "-", "N/A"]:
+        if not date_str:
+            return None
+        cleaned = date_str.strip()
+        if cleaned in ["—", "–", "-", "N/A", "UNPAID", "NONE", "null", ""] or "\ufffd" in cleaned:
             return None
         try:
-            parts = date_str.strip().split('-')
+            if re.match(r"^\d{4}-\d{2}-\d{2}$", cleaned):
+                return cleaned
+            parts = re.split(r"[\/\-\.]", cleaned)
             if len(parts) == 3:
+                if len(parts[0]) == 4:
+                    return f"{int(parts[0]):04d}-{int(parts[1]):02d}-{int(parts[2]):02d}"
                 day = int(parts[0])
                 month_key = parts[1].lower()[:3]
-                month = MONTH_MAP.get(month_key, 1)
+                month = int(parts[1]) if parts[1].isdigit() else MONTH_MAP.get(month_key, 1)
                 year_part = parts[2]
                 year = int("20" + year_part) if len(year_part) == 2 else int(year_part)
                 return f"{year:04d}-{month:02d}-{day:02d}"
@@ -359,16 +362,39 @@ def extract_invoices_from_text(raw_text: str, contract_id: str) -> List[Dict[str
             pass
         return None
 
-    matches = pattern.findall(raw_text)
-    for idx, m in enumerate(matches, start=1):
-        inv_id_raw, inv_date_str, due_date_str, pay_date_str, amt_str, overdue_str = m
-        inv_date = parse_date_str(inv_date_str) or "2026-10-01"
-        due_date = parse_date_str(due_date_str) or "2026-10-16"
-        pay_date = parse_date_str(pay_date_str)
-        amt = float(amt_str.replace(",", ""))
-
+    lines = raw_text.splitlines()
+    for line in lines:
+        inv_match = re.search(r"(INV[\-_][A-Z0-9\-_]+)", line, re.IGNORECASE)
+        if not inv_match:
+            continue
+        inv_id_raw = inv_match.group(1).upper()
+        line_rest = line.replace(inv_match.group(0), "")
+        
+        dates = re.findall(r"(\d{4}-\d{2}-\d{2}|\d{1,2}[\-\/][A-Za-z0-9]{3,4}[\-\/]\d{2,4})", line_rest)
+        for d in dates:
+            line_rest = line_rest.replace(d, "")
+            
+        raw_nums = re.findall(r"[\d,]+(?:\.\d+)?", line_rest)
+        nums = []
+        for n in raw_nums:
+            cleaned = n.replace(",", "")
+            try:
+                val = float(cleaned)
+                if val >= 10:
+                    nums.append(val)
+            except ValueError:
+                pass
+        
+        is_paid = ("paid" in line.lower() or "fulfilled" in line.lower()) and not ("unpaid" in line.lower() or "overdue" in line.lower() or "pending" in line.lower())
+        inv_date = parse_date_str(dates[0]) if len(dates) >= 1 else "2026-08-01"
+        due_date = parse_date_str(dates[1]) if len(dates) >= 2 else "2026-08-15"
+        pay_date = due_date if is_paid else (parse_date_str(dates[2]) if len(dates) >= 3 else None)
+        
+        amt = nums[0] if len(nums) >= 1 else 150000.0
+        overdue_amt = 0.0 if pay_date else (nums[1] if len(nums) >= 2 else amt)
+        
         invoices.append({
-            "id": f"inv_{contract_id[:8]}_{idx}",
+            "id": f"inv_{contract_id[:8]}_{len(invoices)+1}",
             "contract_id": contract_id,
             "obligation_id": f"obl_{contract_id[:8]}_1",
             "invoice_id": inv_id_raw,
@@ -376,8 +402,9 @@ def extract_invoices_from_text(raw_text: str, contract_id: str) -> List[Dict[str
             "due_date": due_date,
             "payment_date": pay_date,
             "amount": amt,
-            "overdue_amount": float(overdue_str.replace(",", "")) if overdue_str else 0.0
+            "overdue_amount": overdue_amt
         })
+
     return invoices
 
 def generate_contract_summary(raw_text: str) -> str:

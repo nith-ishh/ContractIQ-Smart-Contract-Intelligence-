@@ -14,6 +14,7 @@ from integrity_engine import create_contract_hash_chain, create_modification_ale
 from ml_engine import ObligationFailurePredictor
 from digital_twin import DigitalTwinEngine
 from compliance_engine import process_compliance_records
+from swot_engine import generate_portfolio_swot
 
 app = FastAPI(title="ContractIQ — Local Contract Intelligence Platform", version="2.0.0")
 
@@ -151,21 +152,7 @@ def run_digital_twin_what_if(payload: Dict[str, Any]):
 def get_swot_analysis():
     """Returns scikit-learn ML portfolio SWOT breakdown."""
     contracts_list = list(DB["contracts"].values())
-    strengths = ["100% Offline SHA-256 Hash Chain Integrity Verified", "Deterministic Rule Engine Math Applied"]
-    weaknesses = ["Overdue Invoice Risk Exposure Monitoring Required"]
-    opportunities = ["Automate Monthly Invoice Verification Workflows"]
-    threats = ["Un-notified Auto-Renewal Commitments"]
-
-    if any(c.get("risk_score", {}).get("total_score", 0) >= 45 for c in contracts_list):
-        threats.append("Elevated Contract Risk Score (>45 pts)")
-
-    return {
-        "strengths": strengths,
-        "weaknesses": weaknesses,
-        "opportunities": opportunities,
-        "threats": threats,
-        "portfolio_risk_index": 40.0
-    }
+    return generate_portfolio_swot(contracts_list)
 
 @app.post("/api/chat")
 def answer_contract_question(payload: Dict[str, Any]):
