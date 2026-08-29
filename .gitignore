@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+backend/__pycache__/
+__pycache__/
+*.pyc
+
+# Environment variables
+.env
+*.env
+
+# Build outputs
+dist/
+build/
+
+# Uploaded/generated temp files
+backend/uploads/
+backend/uploaded_contracts/
+
+# IDE / OS settings
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
