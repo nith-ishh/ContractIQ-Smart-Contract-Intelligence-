@@ -34,23 +34,27 @@ export default function UploadPage({ onUploadSuccess }) {
     let parsedData = null;
 
     try {
-      // 1. Attempt Backend API Upload with 3.5s timeout race
+      // 1. Attempt Backend API Upload with 3s timeout race
       const uploadPromise = api.uploadContract(formData);
-      const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error("API timeout")), 3500));
+      const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error("API timeout")), 3000));
 
       const res = await Promise.race([uploadPromise, timeoutPromise]);
-      parsedData = res.data;
+      if (res && res.data && typeof res.data === 'object' && res.data.id && Array.isArray(res.data.clauses)) {
+        parsedData = res.data;
+      } else {
+        throw new Error("Backend response invalid");
+      }
     } catch (err) {
-      console.warn("Backend API response delayed or offline, using instant browser engine:", err);
+      console.warn("Backend API response offline or non-JSON, using instant browser engine:", err);
       try {
         // 2. Instant Client-side Parser
         parsedData = await parseContractLocally(file);
       } catch (localErr) {
         console.error("Local parsing error:", localErr);
-        setError(`Failed to process document: ${err.response?.data?.detail || err.message || 'Error reading file'}`);
+        setError(`Failed to process document: ${localErr.message || 'Error reading file'}`);
       }
     } finally {
-      if (parsedData) {
+      if (parsedData && typeof parsedData === 'object' && parsedData.id) {
         setResult(parsedData);
         if (onUploadSuccess) {
           onUploadSuccess(parsedData);

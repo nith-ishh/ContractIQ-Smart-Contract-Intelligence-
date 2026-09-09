@@ -24,8 +24,18 @@ const API_BASE_URL = getApiBaseUrl();
 
 const client = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 60000, // 60s timeout to allow Render free backend cold-start
+  timeout: 60000,
 });
+
+client.interceptors.response.use(
+  (response) => {
+    if (typeof response.data === 'string' && response.data.trim().toLowerCase().startsWith('<!doctype')) {
+      return Promise.reject(new Error("Received static HTML instead of JSON API response"));
+    }
+    return response;
+  },
+  (error) => Promise.reject(error)
+);
 
 export const api = {
   getHealth: () => client.get('/health'),
