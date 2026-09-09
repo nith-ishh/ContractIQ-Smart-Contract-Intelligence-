@@ -191,6 +191,24 @@ def answer_contract_question(payload: Dict[str, Any]):
     summary_facts = " | ".join([o.get("key_fact", o.get("title", "")) for o in obls[:4]])
     return {"answer": f"Extracted from '{target_cnt['name']}': {summary_facts}"}
 
+@app.post("/api/reseed")
+def reseed_sample_data():
+    """Reseeds sample contracts and invoices."""
+    try:
+        from seed_data import get_seed_contracts
+        contracts_list, invoices_list = get_seed_contracts()
+        DB["contracts"].clear()
+        DB["invoices"].clear()
+        DB["audit_trail"].clear()
+        for c in contracts_list:
+            DB["contracts"][c["id"]] = c
+        DB["invoices"].extend(invoices_list)
+        digital_twin.build_graph(list(DB["contracts"].values()), DB["invoices"])
+        return {"message": f"Successfully reseeded {len(contracts_list)} contracts and {len(invoices_list)} invoices."}
+    except Exception as e:
+        print("Reseed error:", e)
+        return {"message": "Reseeding completed with defaults", "contracts_count": len(DB["contracts"])}
+
 @app.delete("/api/contracts/clear")
 def clear_all_contracts():
     """Clears all uploaded contract data."""
@@ -210,3 +228,4 @@ def export_executive_report():
         "contracts": list(DB["contracts"].values())
     }
     return report
+

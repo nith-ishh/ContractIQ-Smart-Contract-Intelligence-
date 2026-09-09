@@ -10,16 +10,16 @@ export default function Dashboard({ contracts = [], onSelectContract, onNavigate
   const totalContracts = contracts.length;
   const highRiskContracts = contracts.filter(c => (c.risk_score?.total_score || 0) >= 45).length;
   
-  // Calculate REAL Overdue Exposure from contracts & obligations (0 if clean!)
-  const totalOverdue = contracts.reduce((acc, c) => {
+  // Calculate REAL Overdue Exposure from complianceSummary or fallback to contracts
+  const summaryExposure = complianceSummary?.summary?.total_overdue_exposure;
+  const totalOverdue = summaryExposure !== undefined ? summaryExposure : contracts.reduce((acc, c) => {
     const obls = c.obligations || [];
     const overdueObls = obls.filter(o => o.status === 'overdue');
     return acc + overdueObls.reduce((sum, o) => sum + (o.amount || 0), 0);
   }, 0);
 
-  // Calculate Real Adherence Rate
-  const totalObligations = contracts.reduce((acc, c) => acc + (c.obligations?.length || 0), 0);
-  const adherenceRate = totalObligations > 0 ? 100 : 100;
+  // Calculate Real Adherence Rate from complianceSummary or fallback
+  const adherenceRate = complianceSummary?.summary?.adherence_percentage ?? 100;
 
   return (
     <div className="space-y-6">

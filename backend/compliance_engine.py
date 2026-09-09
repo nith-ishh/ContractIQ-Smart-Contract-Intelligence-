@@ -22,14 +22,34 @@ def assign_ageing_bucket(days_overdue: int) -> str:
             return label
     return "90+ days"
 
-def process_compliance_records(records: List[Dict[str, Any]], reference_date: str = "2026-08-27") -> Dict[str, Any]:
+def process_compliance_records(records: List[Dict[str, Any]], reference_date: str = "2026-12-31") -> Dict[str, Any]:
     """
     Computes days overdue, aging bucket assignments, compliance adherence %,
     and summarizes total exposure across aging buckets.
     """
-    ref_dt = datetime.strptime(reference_date, "%Y-%m-%d")
+    if not records:
+        return {
+            "records": [],
+            "summary": {
+                "total_invoices": 0,
+                "breached_count": 0,
+                "adherence_percentage": 100.0,
+                "total_overdue_exposure": 0.0,
+                "count_in_90plus_bucket": 0,
+                "amount_in_90plus_bucket": 0.0,
+                "bucket_breakdown": [
+                    {"bucket": b[2], "count": 0, "total_amount": 0.0}
+                    for b in BUCKET_RANGES
+                ]
+            }
+        }
+
+    try:
+        ref_dt = datetime.strptime(reference_date, "%Y-%m-%d")
+    except ValueError:
+        ref_dt = datetime(2026, 12, 31)
+
     processed_records = []
-    
     total_invoices = len(records)
     breached_count = 0
     total_overdue_amount = 0.0
@@ -37,9 +57,18 @@ def process_compliance_records(records: List[Dict[str, Any]], reference_date: st
     bucket_amounts = {b[2]: 0.0 for b in BUCKET_RANGES}
     
     for r in records:
-        due_dt = datetime.strptime(r["due_date"], "%Y-%m-%d")
-        pay_dt = datetime.strptime(r["payment_date"], "%Y-%m-%d") if r.get("payment_date") else None
-        
+        try:
+            due_dt = datetime.strptime(r["due_date"], "%Y-%m-%d")
+        except (KeyError, ValueError):
+            due_dt = ref_dt
+
+        pay_dt = None
+        if r.get("payment_date"):
+            try:
+                pay_dt = datetime.strptime(r["payment_date"], "%Y-%m-%d")
+            except ValueError:
+                pay_dt = None
+
         if pay_dt:
             days_over = (pay_dt - due_dt).days
             status = "fulfilled" if days_over <= 0 else "breached"
@@ -50,12 +79,14 @@ def process_compliance_records(records: List[Dict[str, Any]], reference_date: st
         days_overdue = max(0, days_over)
         bucket = assign_ageing_bucket(days_overdue) if (status == "breached" or not pay_dt) else "Not Overdue"
         
-        if days_overdue > 0 and not pay_dt:
+        amt = float(r.get("overdue_amount", r.get("amount", 0.0)))
+        
+        if days_overdue > 0 and (not pay_dt or status == "breached"):
             breached_count += 1
-            total_overdue_amount += r["amount"]
+            total_overdue_amount += amt
             if bucket in bucket_counts:
                 bucket_counts[bucket] += 1
-                bucket_amounts[bucket] += r["amount"]
+                bucket_amounts[bucket] += amt
                 
         rec_copy = dict(r)
         rec_copy["days_overdue"] = days_overdue

@@ -112,8 +112,11 @@ export default function App() {
             {activeTab === 'upload' && (
               <UploadPage
                 onUploadSuccess={(newDoc) => {
+                  if (newDoc) {
+                    setContracts(prev => [newDoc, ...prev.filter(c => c.id !== newDoc.id)]);
+                    setSelectedContractId(newDoc.id);
+                  }
                   fetchData();
-                  setSelectedContractId(newDoc.id);
                   setActiveTab('contract-detail');
                 }}
               />
