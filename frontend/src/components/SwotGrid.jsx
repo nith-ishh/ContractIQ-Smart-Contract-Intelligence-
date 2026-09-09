@@ -96,7 +96,7 @@ function generateSwotFallback(contracts = []) {
 
 export default function SwotGrid({ swotData, contracts = [], onSelectContract }) {
   const data = (swotData && swotData.quadrants) ? swotData : generateSwotFallback(contracts);
-  const quadrants = data.quadrants;
+  const quadrants = data.quadrants || {};
 
   return (
     <div className="space-y-4">
@@ -109,12 +109,12 @@ export default function SwotGrid({ swotData, contracts = [], onSelectContract })
           <div>
             <h3 className="text-sm font-bold text-slate-100">scikit-learn Portfolio SWOT Intelligence</h3>
             <p className="text-xs text-slate-400">
-              KMeans Clustering ({swotData.clusters_count} Behavioral Clusters) mapped to Portfolio Quadrants
+              KMeans Clustering ({data.clusters_count || 2} Behavioral Clusters) mapped to Portfolio Quadrants
             </p>
           </div>
         </div>
         <span className="text-[11px] font-mono text-slate-400 bg-slate-900 px-2.5 py-1 rounded border border-slate-800">
-          Generated: {swotData.generated_at}
+          Generated: {data.generated_at || new Date().toLocaleDateString()}
         </span>
       </div>
 

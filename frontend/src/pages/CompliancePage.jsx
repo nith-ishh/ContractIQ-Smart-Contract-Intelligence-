@@ -92,13 +92,13 @@ function generateComplianceFallback(contracts = []) {
 
   const countIn90Plus = records.filter(r => r.ageing_bucket === '90+ days' || r.days_overdue >= 90).length;
 
-  const buckets = {
-    "0–10 days": records.filter(r => r.days_overdue > 0 && r.days_overdue <= 10).length,
-    "10–20 days": records.filter(r => r.days_overdue > 10 && r.days_overdue <= 20).length,
-    "20–30 days": records.filter(r => r.days_overdue > 20 && r.days_overdue <= 30).length,
-    "30–40 days": records.filter(r => r.days_overdue > 30 && r.days_overdue <= 40).length,
-    "90+ days": countIn90Plus
-  };
+  const bucketBreakdown = [
+    { bucket: "0–10 days", total_amount: records.filter(r => r.days_overdue <= 10).reduce((s, r) => s + (r.amount || 0), 0), count: records.filter(r => r.days_overdue <= 10).length },
+    { bucket: "10–20 days", total_amount: records.filter(r => r.days_overdue > 10 && r.days_overdue <= 20).reduce((s, r) => s + (r.amount || 0), 0), count: records.filter(r => r.days_overdue > 10 && r.days_overdue <= 20).length },
+    { bucket: "20–30 days", total_amount: records.filter(r => r.days_overdue > 20 && r.days_overdue <= 30).reduce((s, r) => s + (r.amount || 0), 0), count: records.filter(r => r.days_overdue > 20 && r.days_overdue <= 30).length },
+    { bucket: "30–40 days", total_amount: records.filter(r => r.days_overdue > 30 && r.days_overdue <= 40).reduce((s, r) => s + (r.amount || 0), 0), count: records.filter(r => r.days_overdue > 30 && r.days_overdue <= 40).length },
+    { bucket: "90+ days", total_amount: records.filter(r => r.days_overdue >= 90).reduce((s, r) => s + (r.amount || 0), 0), count: countIn90Plus }
+  ];
 
   return {
     records: records,
@@ -108,7 +108,8 @@ function generateComplianceFallback(contracts = []) {
       total_overdue_exposure: totalOverdueExposure,
       adherence_percentage: adherencePercentage,
       count_in_90plus_bucket: countIn90Plus,
-      aging_buckets: buckets
+      amount_in_90plus_bucket: records.filter(r => r.days_overdue >= 90).reduce((s, r) => s + (r.amount || 0), 0),
+      bucket_breakdown: bucketBreakdown
     }
   };
 }
