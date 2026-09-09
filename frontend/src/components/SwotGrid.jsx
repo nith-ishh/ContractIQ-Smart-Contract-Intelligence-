@@ -74,13 +74,7 @@ function generateSwotFallback(contracts = []) {
     }
   });
 
-  if (strengths.length === 0) {
-    strengths.push({
-      contract_id: "cnt_sample",
-      contract_name: "Master Services Agreement",
-      reason: "High SLA availability guarantee (99.9% uptime) and capped liability protections."
-    });
-  }
+
 
   return {
     clusters_count: Math.max(2, contracts.length),

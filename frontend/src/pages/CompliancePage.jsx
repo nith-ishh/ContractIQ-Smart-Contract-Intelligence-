@@ -53,36 +53,7 @@ function generateComplianceFallback(contracts = []) {
     }
   });
 
-  if (records.length === 0) {
-    records = [
-      {
-        id: "inv_default_1",
-        contract_id: "cnt_default",
-        invoice_id: "INV-2026-001",
-        invoice_date: "2026-08-01",
-        due_date: "2026-08-15",
-        payment_date: "2026-08-14",
-        amount: 500000,
-        overdue_amount: 0,
-        days_overdue: 0,
-        ageing_bucket: "On Time",
-        status: "PAID"
-      },
-      {
-        id: "inv_default_2",
-        contract_id: "cnt_default",
-        invoice_id: "INV-2026-002",
-        invoice_date: "2026-08-15",
-        due_date: "2026-08-30",
-        payment_date: null,
-        amount: 200000,
-        overdue_amount: 200000,
-        days_overdue: 12,
-        ageing_bucket: "10–20 days",
-        status: "PENDING"
-      }
-    ];
-  }
+
 
   const totalInvoices = records.length;
   const totalAmount = records.reduce((sum, r) => sum + (r.amount || 0), 0);
