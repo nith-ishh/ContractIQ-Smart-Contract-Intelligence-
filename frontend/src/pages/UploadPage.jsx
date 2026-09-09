@@ -26,7 +26,7 @@ export default function UploadPage({ onUploadSuccess }) {
     setUploading(true);
     setError(null);
     setResult(null);
-    setStatusMsg('Ingesting document & extracting text clauses...');
+    setStatusMsg('Analyzing contract text, clauses & SHA-256 hash...');
 
     const formData = new FormData();
     formData.append('file', file);
@@ -34,15 +34,16 @@ export default function UploadPage({ onUploadSuccess }) {
     let parsedData = null;
 
     try {
-      // 1. Attempt Backend API Upload
-      const res = await api.uploadContract(formData);
+      // 1. Attempt Backend API Upload with 3.5s timeout race
+      const uploadPromise = api.uploadContract(formData);
+      const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error("API timeout")), 3500));
+
+      const res = await Promise.race([uploadPromise, timeoutPromise]);
       parsedData = res.data;
     } catch (err) {
-      console.warn("Backend API upload warning, switching to client-side contract analysis engine:", err);
-      setStatusMsg('Analyzing document locally via Browser Engine (SHA-256 + PyMuPDF Stream)...');
-      
+      console.warn("Backend API response delayed or offline, using instant browser engine:", err);
       try {
-        // 2. Resilient Client-side Fallback
+        // 2. Instant Client-side Parser
         parsedData = await parseContractLocally(file);
       } catch (localErr) {
         console.error("Local parsing error:", localErr);

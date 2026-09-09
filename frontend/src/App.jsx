@@ -19,9 +19,9 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [isReseeding, setIsReseeding] = useState(false);
 
-  const fetchData = async () => {
+  const fetchData = async (showLoading = true) => {
     try {
-      setLoading(true);
+      if (showLoading) setLoading(true);
       const [cRes, compRes, twinRes, swotRes] = await Promise.allSettled([
         api.getContracts(),
         api.getCompliance(),
@@ -34,11 +34,16 @@ export default function App() {
       const twinData = twinRes.status === 'fulfilled' && twinRes.value?.data && typeof twinRes.value.data === 'object' ? twinRes.value.data : null;
       const swotDataRes = swotRes.status === 'fulfilled' && swotRes.value?.data && typeof swotRes.value.data === 'object' ? swotRes.value.data : null;
 
-      if (cData !== null) {
-        setContracts(cData);
-        if (cData.length > 0 && !selectedContractId) {
-          setSelectedContractId(cData[0].id);
-        }
+      if (cData !== null && cData.length > 0) {
+        setContracts(prev => {
+          const merged = [...cData];
+          prev.forEach(p => {
+            if (!merged.some(m => m.id === p.id)) {
+              merged.unshift(p);
+            }
+          });
+          return merged;
+        });
       }
       if (compData) setComplianceData(compData);
       if (twinData) setGraphData(twinData);
@@ -46,7 +51,7 @@ export default function App() {
     } catch (err) {
       console.error("Error fetching data from backend", err);
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   };
 
@@ -122,8 +127,8 @@ export default function App() {
                     setContracts(prev => [newDoc, ...prev.filter(c => c.id !== newDoc.id)]);
                     setSelectedContractId(newDoc.id);
                   }
-                  fetchData();
                   setActiveTab('contract-detail');
+                  fetchData(false);
                 }}
               />
             )}
