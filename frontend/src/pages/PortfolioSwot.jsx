@@ -2,7 +2,7 @@ import React from 'react';
 import { PieChart, Cpu, Info } from 'lucide-react';
 import SwotGrid from '../components/SwotGrid';
 
-export default function PortfolioSwot({ swotData, onSelectContract }) {
+export default function PortfolioSwot({ swotData, contracts = [], onSelectContract }) {
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -20,7 +20,7 @@ export default function PortfolioSwot({ swotData, onSelectContract }) {
       </div>
 
       {/* Grid */}
-      <SwotGrid swotData={swotData} onSelectContract={onSelectContract} />
+      <SwotGrid swotData={swotData} contracts={contracts} onSelectContract={onSelectContract} />
     </div>
   );
 }

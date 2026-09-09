@@ -96,6 +96,7 @@ export default function App() {
       <Navbar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
+        contracts={contracts}
         onReseed={handleReseed}
         onClear={handleClear}
         isReseeding={isReseeding}
@@ -141,7 +142,7 @@ export default function App() {
             )}
 
             {activeTab === 'compliance' && (
-              <CompliancePage complianceData={complianceData} />
+              <CompliancePage complianceData={complianceData} contracts={contracts} />
             )}
 
             {activeTab === 'digital-twin' && (
@@ -154,6 +155,7 @@ export default function App() {
             {activeTab === 'swot' && (
               <PortfolioSwot
                 swotData={swotData}
+                contracts={contracts}
                 onSelectContract={handleSelectContract}
               />
             )}
