@@ -116,44 +116,65 @@ export default function Dashboard({ contracts = [], complianceSummary, onSelectC
           <span className="text-xs font-mono text-slate-400">{totalContracts} Documents Active</span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {contracts.map((c) => {
-            const risk = c.risk_score?.total_score || 0;
-            const level = c.risk_score?.risk_level || 'Low';
+        {totalContracts === 0 ? (
+          <div className="text-center py-12 px-6 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-4">
+            <div className="w-12 h-12 rounded-full bg-cyan-500/10 text-cyan-400 mx-auto flex items-center justify-center">
+              <FileText className="w-6 h-6" />
+            </div>
+            <div className="max-w-md mx-auto">
+              <h4 className="text-base font-bold text-white">No Contracts Uploaded Yet</h4>
+              <p className="text-xs text-slate-400 mt-1">
+                Upload a contract PDF or DOCX file to extract page citations, calculate deterministic risk rubric scores, and monitor compliance obligations.
+              </p>
+            </div>
+            <button
+              onClick={() => nav('upload')}
+              className="px-6 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs shadow-lg shadow-cyan-500/20 transition-all cursor-pointer inline-flex items-center space-x-2"
+            >
+              <FileText className="w-4 h-4" />
+              <span>Upload Your First Contract</span>
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {contracts.map((c) => {
+              const risk = c.risk_score?.total_score || 0;
+              const level = c.risk_score?.risk_level || 'Low';
 
-            return (
-              <div
-                key={c.id}
-                onClick={() => {
-                  if (onSelectContract) onSelectContract(c.id);
-                  nav('contract-detail');
-                }}
-                className="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-cyan-500/50 cursor-pointer transition-all space-y-3 shadow-lg"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-mono font-bold uppercase text-cyan-400 bg-cyan-950 px-2 py-0.5 rounded border border-cyan-800">
-                    {c.contract_type || 'Contract'}
-                  </span>
-                  <RiskBadge score={risk} level={level} />
-                </div>
+              return (
+                <div
+                  key={c.id}
+                  onClick={() => {
+                    if (onSelectContract) onSelectContract(c.id);
+                    nav('contract-detail');
+                  }}
+                  className="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-cyan-500/50 cursor-pointer transition-all space-y-3 shadow-lg"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-mono font-bold uppercase text-cyan-400 bg-cyan-950 px-2 py-0.5 rounded border border-cyan-800">
+                      {c.contract_type || 'Contract'}
+                    </span>
+                    <RiskBadge score={risk} level={level} />
+                  </div>
 
-                <div>
-                  <h4 className="text-sm font-bold text-white truncate">{c.name}</h4>
-                  <p className="text-[11px] text-slate-400 font-mono mt-0.5 truncate">
-                    Parties: {c.parties?.join(' ↔ ') || 'Parties Extracted'}
-                  </p>
-                </div>
+                  <div>
+                    <h4 className="text-sm font-bold text-white truncate">{c.name}</h4>
+                    <p className="text-[11px] text-slate-400 font-mono mt-0.5 truncate">
+                      Parties: {c.parties?.join(' ↔ ') || 'Parties Extracted'}
+                    </p>
+                  </div>
 
-                <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs">
-                  <span className="text-slate-400 font-mono">{c.clauses?.length || 0} Clauses</span>
-                  <span className="text-cyan-400 font-semibold flex items-center hover:underline">
-                    Inspect Evidence <ArrowRight className="w-3.5 h-3.5 ml-1" />
-                  </span>
+                  <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs">
+                    <span className="text-slate-400 font-mono">{c.clauses?.length || 0} Clauses</span>
+                    <span className="text-cyan-400 font-semibold flex items-center hover:underline">
+                      Inspect Evidence <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                    </span>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
     </div>

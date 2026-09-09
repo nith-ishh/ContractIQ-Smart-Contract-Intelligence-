@@ -12,8 +12,8 @@ import { DEFAULT_SEED_CONTRACTS } from './utils/defaultSeedData';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('dashboard');
-  const [contracts, setContracts] = useState(DEFAULT_SEED_CONTRACTS);
-  const [selectedContractId, setSelectedContractId] = useState(DEFAULT_SEED_CONTRACTS[0]?.id || null);
+  const [contracts, setContracts] = useState([]);
+  const [selectedContractId, setSelectedContractId] = useState(null);
   const [complianceData, setComplianceData] = useState(null);
   const [graphData, setGraphData] = useState(null);
   const [swotData, setSwotData] = useState(null);
