@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import RiskBadge from '../components/RiskBadge';
 
-export default function Dashboard({ contracts = [], onSelectContract, onNavigate, setActiveTab }) {
+export default function Dashboard({ contracts = [], complianceSummary, onSelectContract, onNavigate, setActiveTab }) {
   const nav = onNavigate || setActiveTab || (() => {});
   const totalContracts = contracts.length;
   const highRiskContracts = contracts.filter(c => (c.risk_score?.total_score || 0) >= 45).length;

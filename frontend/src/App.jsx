@@ -22,23 +22,29 @@ export default function App() {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [cRes, compRes, twinRes, swotRes] = await Promise.all([
+      const [cRes, compRes, twinRes, swotRes] = await Promise.allSettled([
         api.getContracts(),
         api.getCompliance(),
         api.getDigitalTwin(),
         api.getSwot(),
       ]);
 
-      setContracts(cRes.data || []);
-      setComplianceData(compRes.data || null);
-      setGraphData(twinRes.data || null);
-      setSwotData(swotRes.data || null);
+      const cData = cRes.status === 'fulfilled' && Array.isArray(cRes.value?.data) ? cRes.value.data : null;
+      const compData = compRes.status === 'fulfilled' && compRes.value?.data && typeof compRes.value.data === 'object' ? compRes.value.data : null;
+      const twinData = twinRes.status === 'fulfilled' && twinRes.value?.data && typeof twinRes.value.data === 'object' ? twinRes.value.data : null;
+      const swotDataRes = swotRes.status === 'fulfilled' && swotRes.value?.data && typeof swotRes.value.data === 'object' ? swotRes.value.data : null;
 
-      if (cRes.data && cRes.data.length > 0 && !selectedContractId) {
-        setSelectedContractId(cRes.data[0].id);
+      if (cData !== null) {
+        setContracts(cData);
+        if (cData.length > 0 && !selectedContractId) {
+          setSelectedContractId(cData[0].id);
+        }
       }
+      if (compData) setComplianceData(compData);
+      if (twinData) setGraphData(twinData);
+      if (swotDataRes) setSwotData(swotDataRes);
     } catch (err) {
-      console.error("Error fetching data from local backend", err);
+      console.error("Error fetching data from backend", err);
     } finally {
       setLoading(false);
     }
